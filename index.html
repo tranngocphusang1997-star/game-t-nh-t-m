@@ -1,0 +1,1024 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Hứng Lá Bồ Đề – Pháp Cú Challenge</title>
+    <!-- Three.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #4CAF50;
+            --accent-color: #FFC107;
+            --danger-color: #F44336;
+            --text-color: #333;
+            --ui-bg: rgba(255, 255, 255, 0.9);
+        }
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #87CEEB; /* Tươi sáng hơn (Sky Blue) */
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* --- UI LAYER --- */
+        #ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .pointer-events-auto {
+            pointer-events: auto;
+        }
+
+        /* HUD */
+        #hud {
+            display: flex;
+            justify-content: space-between;
+            padding: 15px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #1B5E20;
+            text-shadow: 1px 1px 0px rgba(255,255,255,0.6);
+        }
+
+        .stat-box {
+            background: rgba(255,255,255,0.85);
+            padding: 5px 15px;
+            border-radius: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        #leaf-counter-bar {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 200px;
+            height: 10px;
+            background: #eee;
+            border-radius: 5px;
+            overflow: hidden;
+            border: 1px solid #ccc;
+        }
+
+        #leaf-progress {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, #66BB6A, #4CAF50);
+            transition: width 0.3s;
+        }
+
+        #leaf-text {
+            position: absolute;
+            bottom: 35px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.9rem;
+            color: #333;
+            font-weight: bold;
+            text-shadow: 0 0 2px rgba(255,255,255,0.8);
+        }
+
+        /* Screens */
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            z-index: 20;
+            transition: opacity 0.5s;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        h1 { color: var(--primary-color); margin-bottom: 10px; font-size: 2.5rem; text-shadow: 1px 1px 2px #C8E6C9; }
+        h2 { color: #555; font-size: 1.5rem; }
+        p { color: #666; max-width: 500px; margin: 10px auto; line-height: 1.5; }
+
+        input[type="text"] {
+            padding: 15px;
+            font-size: 1.2rem;
+            border: 2px solid var(--primary-color);
+            border-radius: 8px;
+            margin: 20px 0;
+            width: 80%;
+            max-width: 300px;
+            outline: none;
+            text-align: center;
+        }
+
+        button {
+            padding: 12px 30px;
+            font-size: 1.2rem;
+            background: linear-gradient(to bottom, #66BB6A, #43A047);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+            transition: transform 0.1s, background 0.2s;
+            margin: 10px;
+            font-weight: bold;
+        }
+
+        button:active { transform: scale(0.95); }
+        button:hover { background: linear-gradient(to bottom, #81C784, #4CAF50); }
+        button.secondary { background: #90A4AE; }
+
+        /* Quiz Modal */
+        #quiz-modal {
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(5px);
+        }
+
+        .quiz-container {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+        }
+
+        .quiz-timer {
+            position: absolute;
+            top: -20px;
+            right: -10px;
+            background: var(--accent-color);
+            color: #333;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.2rem;
+            border: 3px solid white;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .quiz-question {
+            font-size: 1.3rem;
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .quiz-options {
+            display: grid;
+            gap: 10px;
+        }
+
+        .quiz-btn {
+            background: #f5f5f5;
+            color: #333;
+            text-align: left;
+            border-radius: 8px;
+            padding: 12px 20px;
+            font-size: 1rem;
+            box-shadow: none;
+            border: 1px solid #ddd;
+        }
+
+        .quiz-btn:hover { background: #e8f5e9; transform: none; border-color: var(--primary-color); }
+        
+        .quiz-btn.correct { background: var(--primary-color); color: white; border-color: var(--primary-color); }
+        .quiz-btn.wrong { background: var(--danger-color); color: white; border-color: var(--danger-color); }
+
+        /* Leaderboard */
+        .leaderboard {
+            margin-top: 20px;
+            background: #fff;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            width: 80%;
+            max-width: 400px;
+        }
+        .leaderboard h3 { margin: 0 0 10px 0; color: var(--primary-color); }
+        .lb-row { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid #eee; }
+        .lb-row:last-child { border-bottom: none; }
+
+        /* Effects */
+        @keyframes popIn { from { transform: scale(0.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        .floating-score { position: absolute; font-weight: bold; font-size: 1.5rem; animation: floatUp 1s forwards; text-shadow: 1px 1px 0 #fff; }
+        @keyframes floatUp { 0% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-50px); } }
+
+        /* Mobile Controls Hints */
+        #mobile-hint {
+            position: absolute;
+            bottom: 60px;
+            width: 100%;
+            text-align: center;
+            color: #333;
+            font-weight: bold;
+            font-size: 1rem;
+            pointer-events: none;
+            opacity: 0.6;
+        }
+    </style>
+<link rel="stylesheet" href="/index.css">
+</head>
+<body>
+
+    <!-- 3D Canvas Container -->
+    <div id="canvas-container" style="position: absolute; top:0; left:0; width:100%; height:100%; z-index: 1;"></div>
+
+    <!-- UI Layer -->
+    <div id="ui-layer">
+        
+        <!-- HUD (In Game) -->
+        <div id="hud" class="hidden">
+            <div class="stat-box">⏳ <span id="time-display">90</span>s</div>
+            <div class="stat-box">👤 <span id="name-display">Player</span></div>
+            <div class="stat-box">🌟 <span id="score-display">0</span></div>
+        </div>
+        
+        <!-- Leaf Collection Progress -->
+        <div id="leaf-progress-container" class="hidden">
+            <div id="leaf-text">Tiến độ giác ngộ: <span id="leaf-count">0</span>/10</div>
+            <div id="leaf-counter-bar"><div id="leaf-progress"></div></div>
+        </div>
+
+        <div id="mobile-hint" class="hidden">Chạm & Kéo màn hình để di chuyển</div>
+
+        <!-- Start Screen -->
+        <div id="start-screen" class="screen pointer-events-auto">
+            <h1>Hứng Lá Bồ Đề</h1>
+            <h2>Pháp Cú Challenge</h2>
+            <p>Di chuyển giỏ để hứng những chiếc lá Bồ Đề thanh tịnh. <br>Hứng 10 lá để trả lời câu hỏi Pháp Cú và ghi điểm lớn.</p>
+            <p style="font-size: 0.9rem; color: #888;">Né tránh lá úa, lá độc. Tịnh tâm thi đua.</p>
+            
+            <input type="text" id="player-name-input" placeholder="Nhập tên của bạn" maxlength="15">
+            <div>
+                <button id="btn-start" onclick="startGame()">Bắt Đầu</button>
+                <button id="btn-sound" class="secondary" onclick="toggleSound()">🔊 Âm thanh: Bật</button>
+            </div>
+            
+            <div class="leaderboard">
+                <h3>Bảng Xếp Hạng (Local)</h3>
+                <div id="lb-content">Chưa có dữ liệu</div>
+            </div>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div id="end-screen" class="screen hidden pointer-events-auto">
+            <h1>Hoàn Thành</h1>
+            <p>Bạn đã hoàn thành phiên thiền hôm nay.</p>
+            <h2>Điểm số: <span id="final-score" style="color: var(--primary-color); font-size: 3rem;">0</span></h2>
+            <div style="margin: 10px; font-size: 1rem; color: #555;">
+                Đúng: <span id="final-correct">0</span> | Sai: <span id="final-wrong">0</span>
+            </div>
+            <div id="submit-status" style="margin: 15px; font-style: italic; color: var(--primary-color);">Đang gửi kết quả...</div>
+            <button onclick="location.reload()">Chơi Lại</button>
+        </div>
+
+        <!-- Quiz Modal -->
+        <div id="quiz-modal" class="screen hidden pointer-events-auto" style="background: rgba(0,0,0,0.5);">
+            <div class="quiz-container">
+                <div class="quiz-timer" id="quiz-timer">15</div>
+                <div class="quiz-question" id="quiz-question">Nội dung câu hỏi?</div>
+                <div class="quiz-options" id="quiz-options">
+                    <!-- Buttons generated by JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+/**
+ * CONFIG & CONSTANTS
+ */
+const CONFIG = {
+    gameDuration: 90,
+    spawnRate: 60, // frames per spawn initially
+    gravity: 0.08,
+    colors: {
+        bodhi: 0xFFEB3B, // Brighter Gold/Yellow
+        bad: 0x795548,   // Brown
+        basket: 0x5D4037,
+        bg: 0x87CEEB     // Sky Blue
+    },
+    googleForm: {
+        action: "https://docs.google.com/forms/d/e/1FAIpQLSe6d1AJ3b4RiuKk2t3QJxH4J30ceGjQP6_Oz0ZsYfyLiUmgFg/formResponse",
+        entryName: "entry.1794999096",
+        entryScore: "entry.650215475"
+    }
+};
+
+const QUIZ_DATA = [
+    { q: "“Ý dẫn đầu các pháp, Ý làm chủ, ý tạo.” Nếu với ý ô nhiễm, nói lên hay hành động, khổ não sẽ theo ta như?", a: ["Xe lăn theo chân bò", "Bóng theo hình", "Gió thổi mây bay", "Nước chảy về nguồn"], c: 0 },
+    { q: "“Hận thù diệt hận thù, đời này không thể có.” Chỉ có gì mới diệt được hận thù?", a: ["Sức mạnh", "Từ bi", "Tiền bạc", "Quyền lực"], c: 1 },
+    { q: "Người ngu dẫu có sống gần người trí trọn đời, vẫn không hiểu được Chánh pháp, ví như?", a: ["Muỗng nếm vị canh", "Nồi đựng canh", "Gáo múc nước", "Đũa gắp thức ăn"], c: 0 },
+    { q: "Thắng ngàn quân giặc ở chiến trường không bằng thắng...", a: ["Một kẻ thù", "Chính mình", "Cơn giận", "Lòng tham"], c: 1 },
+    { q: "Tâm hoảng hốt, dao động, khó hộ trì, khó nhiếp. Người trí làm tâm thẳng, như...", a: ["Thợ làm tên", "Thợ mộc", "Thợ rèn", "Thợ xây"], c: 0 },
+    { q: "Không nên nhìn lỗi người, người làm hay không làm. Chỉ nên nhìn...", a: ["Lỗi của mình", "Tài sản người khác", "Địa vị xã hội", "Vẻ bề ngoài"], c: 0 },
+    { q: "Như đá tảng kiên cố, không gió nào lay động. Cũng vậy, giữa khen chê...", a: ["Người trí không động tâm", "Người ngu nổi giận", "Kẻ phàm lo sợ", "Người thường vui buồn"], c: 0 },
+    { q: "Dễ thay làm việc ác, và việc hại tự thân. Khó thay làm việc thiện, và...", a: ["Việc có lợi cho người", "Việc kiếm ra tiền", "Việc được khen ngợi", "Việc nhàn hạ"], c: 0 },
+    { q: "Hãy gấp làm điều lành, ngăn tâm làm điều ác. Ai chậm làm việc lành...", a: ["Tâm ưa thích việc ác", "Sẽ mất cơ hội", "Sẽ bị chê cười", "Không được phước"], c: 0 },
+    { q: "Dầu nói trăm câu kệ, nhưng không gì lợi ích. Tốt hơn nói một câu, nghe xong được...", a: ["Giàu sang", "Tịnh lạc", "Nổi tiếng", "Khen ngợi"], c: 1 },
+    { q: "Lấy không giận thắng giận, lấy thiện thắng không thiện. Lấy thí thắng keo kiệt, lấy chân...", a: ["Thắng hư ngụy", "Thắng giả dối", "Thắng xảo trá", "Thắng điêu ngoa"], c: 0 },
+    { q: "Ít người giữa nhân loại, đến được bờ bên kia (Niết bàn). Còn số người còn lại...", a: ["Chìm trong biển khổ", "Xuôi ngược chạy theo bờ", "Lạc lối trong rừng", "Ngủ quên trong mộng"], c: 1 },
+    { q: "Đừng coi thường điều thiện, cho rằng chưa đến mình. Như nước nhỏ từng giọt...", a: ["Rồi tràn đầy bình", "Sẽ thấm vào đất", "Không làm ướt áo", "Chẳng đáng là bao"], c: 0 },
+    { q: "Tự mình làm điều ác, tự mình làm nhiễm ô. Tự mình không làm ác...", a: ["Tự mình thanh tịnh", "Người khác cứu mình", "Trời phật độ trì", "Không ai biết đến"], c: 0 },
+    { q: "Dứt bỏ tâm tham ái, như bẻ cành hoa sen. Hãy tu đạo tịch tịnh...", a: ["Để đời sống an vui", "Để Niết bàn hiện tiền", "Để mọi người kính nể", "Để thoát khổ luân hồi"], c: 1 }
+];
+
+/**
+ * GAME STATE
+ */
+let state = {
+    isPlaying: false,
+    score: 0,
+    timeRemaining: CONFIG.gameDuration,
+    bodhiCount: 0, // In current cycle
+    totalBodhi: 0,
+    totalWrong: 0,
+    combo: 0,
+    playerName: "",
+    soundEnabled: true,
+    speedMultiplier: 1.0,
+    isQuizActive: false
+};
+
+// Three.js Variables
+let scene, camera, renderer, basket;
+let leaves = [];
+let particles = [];
+let lastTime = 0;
+let spawnTimer = 0;
+
+/**
+ * AUDIO ENGINE (WebAudio API)
+ * Generates sounds procedurally to avoid external assets.
+ */
+class AudioEngine {
+    constructor() {
+        this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.connect(this.ctx.destination);
+        this.masterGain.gain.value = 0.3; // Base volume
+        this.ambientNodes = [];
+    }
+
+    playTone(freq, type, duration, vol = 1) {
+        if (!state.soundEnabled) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+        
+        gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + duration);
+
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start();
+        osc.stop(this.ctx.currentTime + duration);
+    }
+
+    playCollect() {
+        // Bell/Chime sound
+        this.playTone(880, 'sine', 0.8, 0.5);
+        setTimeout(() => this.playTone(1760, 'sine', 0.6, 0.3), 100);
+    }
+
+    playBad() {
+        // Thud sound
+        this.playTone(150, 'triangle', 0.3, 0.8);
+    }
+
+    playQuizCorrect() {
+        this.playTone(523.25, 'sine', 0.2); // C5
+        setTimeout(() => this.playTone(659.25, 'sine', 0.2), 150); // E5
+        setTimeout(() => this.playTone(783.99, 'sine', 0.6), 300); // G5
+    }
+
+    playQuizWrong() {
+        this.playTone(150, 'sawtooth', 0.4);
+        setTimeout(() => this.playTone(100, 'sawtooth', 0.4), 200);
+    }
+
+    startAmbient() {
+        if (!state.soundEnabled) return;
+        this.stopAmbient();
+        // Create a drone sound
+        const osc = this.ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.value = 220; // A3
+        const gain = this.ctx.createGain();
+        gain.gain.value = 0.05;
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start();
+        this.ambientNodes.push({stop: () => osc.stop()});
+    }
+
+    stopAmbient() {
+        this.ambientNodes.forEach(n => n.stop());
+        this.ambientNodes = [];
+    }
+
+    toggle() {
+        if (state.soundEnabled) {
+            this.ctx.resume();
+            this.startAmbient();
+        } else {
+            this.stopAmbient();
+        }
+    }
+}
+const audio = new AudioEngine();
+
+/**
+ * THREE.JS SETUP
+ */
+function initThree() {
+    const container = document.getElementById('canvas-container');
+    
+    // Scene
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(CONFIG.colors.bg);
+    scene.fog = new THREE.Fog(CONFIG.colors.bg, 10, 30);
+
+    // Camera
+    camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 5, 12);
+    camera.lookAt(0, 0, 0);
+
+    // Renderer
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    container.appendChild(renderer.domElement);
+
+    // Lights
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+    scene.add(ambientLight);
+
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+    dirLight.position.set(5, 10, 7);
+    dirLight.castShadow = true;
+    scene.add(dirLight);
+
+    // Floor
+    const floorGeo = new THREE.PlaneGeometry(50, 20);
+    const floorMat = new THREE.MeshStandardMaterial({ color: 0x81C784, roughness: 0.8 }); // Fresh green
+    const floor = new THREE.Mesh(floorGeo, floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    // Player Basket
+    createBasket();
+
+    // Event Listeners
+    window.addEventListener('resize', onWindowResize, false);
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('keyup', onKeyUp);
+    
+    // Controls: Touch and Mouse Drag
+    // IMPORTANT: Attach to renderer.domElement to bypass the pointer-events: none on UI layer overlay
+    const canvas = renderer.domElement;
+    
+    // Touch
+    canvas.addEventListener('touchmove', onTouchMove, {passive: false});
+    canvas.addEventListener('touchstart', onTouchMove, {passive: false});
+
+    // Mouse Drag
+    canvas.addEventListener('mousedown', onMouseDown, {passive: false});
+    document.addEventListener('mouseup', onMouseUp, {passive: false});
+    document.addEventListener('mousemove', onMouseMove, {passive: false});
+}
+
+function createBasket() {
+    const geometry = new THREE.CylinderGeometry(1.2, 0.8, 1, 16, 1, true);
+    const material = new THREE.MeshStandardMaterial({ 
+        color: CONFIG.colors.basket, 
+        side: THREE.DoubleSide 
+    });
+    basket = new THREE.Mesh(geometry, material);
+    basket.position.set(0, -1, 0);
+    basket.castShadow = true;
+    
+    // Add bottom
+    const botGeo = new THREE.CircleGeometry(0.8, 16);
+    const botMesh = new THREE.Mesh(botGeo, material);
+    botMesh.rotation.x = Math.PI/2;
+    botMesh.position.y = -0.5;
+    basket.add(botMesh);
+
+    scene.add(basket);
+}
+
+// Custom Leaf Geometry (Heart Shape)
+function createLeafMesh(isBodhi) {
+    const x = 0, y = 0;
+    const shape = new THREE.Shape();
+    
+    if (isBodhi) {
+        // Heart shape
+        shape.moveTo(x + 0.25, y + 0.25);
+        shape.bezierCurveTo(x + 0.25, y + 0.25, x + 0.20, y, x, y);
+        shape.bezierCurveTo(x - 0.30, y, x - 0.30, y + 0.35, x - 0.30, y + 0.35);
+        shape.bezierCurveTo(x - 0.30, y + 0.55, x - 0.10, y + 0.77, x + 0.25, y + 0.95);
+        shape.bezierCurveTo(x + 0.60, y + 0.77, x + 0.80, y + 0.55, x + 0.80, y + 0.35);
+        shape.bezierCurveTo(x + 0.80, y + 0.35, x + 0.80, y, x + 0.50, y);
+        shape.bezierCurveTo(x + 0.35, y, x + 0.25, y + 0.25, x + 0.25, y + 0.25);
+    } else {
+        // Simple oval/drop
+        shape.ellipse(0, 0, 0.3, 0.5, 0, Math.PI * 2);
+    }
+
+    const geometry = new THREE.ShapeGeometry(shape);
+    const material = new THREE.MeshStandardMaterial({ 
+        color: isBodhi ? CONFIG.colors.bodhi : CONFIG.colors.bad,
+        side: THREE.DoubleSide,
+        roughness: 0.5
+    });
+    
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.scale.set(0.8, 0.8, 0.8);
+    mesh.rotation.z = Math.PI; // Point down
+    return mesh;
+}
+
+/**
+ * GAME LOGIC
+ */
+let input = { left: false, right: false, targetX: 0, isTouch: false };
+let isDrag = false;
+
+function onKeyDown(e) {
+    if (!state.isPlaying || state.isQuizActive) return;
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') input.left = true;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') input.right = true;
+    input.isTouch = false;
+}
+
+function onKeyUp(e) {
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') input.left = false;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') input.right = false;
+}
+
+// Unified input handler
+function updateInputFromPointer(clientX) {
+    // Map screen X to World X (-8 to 8 approx)
+    const normalized = (clientX / window.innerWidth) * 2 - 1; // -1 to 1
+    input.targetX = normalized * 8; 
+}
+
+function onTouchMove(e) {
+    if (!state.isPlaying || state.isQuizActive) return;
+    e.preventDefault(); // Stop scrolling
+    input.isTouch = true;
+    updateInputFromPointer(e.touches[0].clientX);
+}
+
+function onMouseDown(e) {
+    if (!state.isPlaying || state.isQuizActive) return;
+    isDrag = true;
+    input.isTouch = true;
+    updateInputFromPointer(e.clientX);
+}
+
+function onMouseMove(e) {
+    if (isDrag && state.isPlaying && !state.isQuizActive) {
+        updateInputFromPointer(e.clientX);
+    }
+}
+
+function onMouseUp(e) {
+    isDrag = false;
+    input.isTouch = false;
+}
+
+
+function spawnLeaf() {
+    const isBodhi = Math.random() > 0.3; // 70% Bodhi, 30% Bad
+    const leaf = createLeafMesh(isBodhi);
+    
+    // Random Start Position
+    const range = 8;
+    leaf.position.set((Math.random() - 0.5) * range * 2, 8, (Math.random() - 0.5) * 2);
+    
+    // Metadata
+    leaf.userData = {
+        isBodhi: isBodhi,
+        speed: (0.05 + Math.random() * 0.05) * state.speedMultiplier,
+        rotSpeed: (Math.random() - 0.5) * 0.1,
+        swingOffset: Math.random() * 100
+    };
+
+    scene.add(leaf);
+    leaves.push(leaf);
+}
+
+function createParticles(pos, color) {
+    const pGeo = new THREE.BufferGeometry();
+    const count = 10;
+    const positions = new Float32Array(count * 3);
+    const velocities = [];
+
+    for(let i=0; i<count; i++) {
+        positions[i*3] = pos.x;
+        positions[i*3+1] = pos.y;
+        positions[i*3+2] = pos.z;
+        velocities.push({
+            x: (Math.random() - 0.5) * 0.2,
+            y: (Math.random() - 0.5) * 0.2,
+            z: (Math.random() - 0.5) * 0.2
+        });
+    }
+    pGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const pMat = new THREE.PointsMaterial({ color: color, size: 0.2, transparent: true });
+    const pSystem = new THREE.Points(pGeo, pMat);
+    pSystem.userData = { life: 1.0, velocities: velocities };
+    scene.add(pSystem);
+    particles.push(pSystem);
+}
+
+function showFloatingText(text, x, y, color) {
+    const div = document.createElement('div');
+    div.className = 'floating-score';
+    div.innerText = text;
+    div.style.color = color;
+    // Convert 3D pos to Screen pos
+    const vector = new THREE.Vector3(x, y, 0);
+    vector.project(camera);
+    const sx = (vector.x * .5 + .5) * window.innerWidth;
+    const sy = (-(vector.y * .5) + .5) * window.innerHeight;
+    
+    div.style.left = sx + 'px';
+    div.style.top = sy + 'px';
+    document.getElementById('ui-layer').appendChild(div);
+    setTimeout(() => div.remove(), 1000);
+}
+
+function handleCatch(leaf, index) {
+    const isBodhi = leaf.userData.isBodhi;
+    scene.remove(leaf);
+    leaves.splice(index, 1);
+
+    if (isBodhi) {
+        state.score += 10;
+        state.bodhiCount++;
+        state.totalBodhi++;
+        state.combo++;
+        if (state.combo % 5 === 0) {
+            state.score += 20;
+            showFloatingText("Combo +20!", leaf.position.x, leaf.position.y, '#FFD700');
+        } else {
+            showFloatingText("+10", leaf.position.x, leaf.position.y, '#4CAF50');
+        }
+        createParticles(leaf.position, CONFIG.colors.bodhi);
+        audio.playCollect();
+
+        // Check for Quiz
+        if (state.bodhiCount >= 10) {
+            startQuiz();
+        }
+    } else {
+        state.score -= 15;
+        state.combo = 0;
+        state.totalWrong++;
+        showFloatingText("-15", leaf.position.x, leaf.position.y, CONFIG.colors.danger);
+        createParticles(leaf.position, CONFIG.colors.bad);
+        audio.playBad();
+        // Shake camera effect
+        camera.position.x = (Math.random() - 0.5) * 0.5;
+        setTimeout(() => camera.position.x = 0, 200);
+    }
+    updateHUD();
+}
+
+function gameLoop() {
+    if (!state.isPlaying) return;
+    requestAnimationFrame(gameLoop);
+
+    const now = Date.now();
+    const dt = now - lastTime;
+    
+    if (state.isQuizActive) {
+        lastTime = now;
+        renderer.render(scene, camera);
+        return; // Pause updates
+    }
+    
+    // Player Movement
+    const speed = 0.2;
+    if (input.isTouch) {
+        basket.position.x += (input.targetX - basket.position.x) * 0.1; // Smooth Lerp
+    } else {
+        if (input.left && basket.position.x > -8) basket.position.x -= speed;
+        if (input.right && basket.position.x < 8) basket.position.x += speed;
+    }
+
+    // Spawn Leaves
+    if (spawnTimer++ > CONFIG.spawnRate) {
+        spawnLeaf();
+        spawnTimer = 0;
+        // Increase difficulty slightly over time
+        if (CONFIG.spawnRate > 20) CONFIG.spawnRate -= 0.05;
+    }
+
+    // Update Leaves
+    for (let i = leaves.length - 1; i >= 0; i--) {
+        const leaf = leaves[i];
+        const data = leaf.userData;
+        
+        leaf.position.y -= (CONFIG.gravity + data.speed);
+        leaf.rotation.z += data.rotSpeed;
+        leaf.rotation.y = Math.sin((now / 500) + data.swingOffset) * 0.5; // Flutter
+        leaf.position.x += Math.sin((now / 1000) + data.swingOffset) * 0.02; // Wind
+
+        // Collision Detection
+        const dx = leaf.position.x - basket.position.x;
+        const dy = leaf.position.y - basket.position.y;
+        const dist = Math.sqrt(dx*dx + dy*dy);
+
+        // Catch range
+        if (dist < 1.2 && leaf.position.y > -1.5) {
+            handleCatch(leaf, i);
+            continue;
+        }
+
+        // Missed (Ground)
+        if (leaf.position.y < -2) {
+            scene.remove(leaf);
+            leaves.splice(i, 1);
+            if (leaf.userData.isBodhi) {
+                state.combo = 0; // Miss a good leaf breaks combo
+            }
+        }
+    }
+
+    // Update Particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.userData.life -= 0.05;
+        const positions = p.geometry.attributes.position.array;
+        
+        for(let j=0; j<p.userData.velocities.length; j++) {
+            positions[j*3] += p.userData.velocities[j].x;
+            positions[j*3+1] += p.userData.velocities[j].y;
+            positions[j*3+2] += p.userData.velocities[j].z;
+        }
+        p.geometry.attributes.position.needsUpdate = true;
+        p.material.opacity = p.userData.life;
+
+        if (p.userData.life <= 0) {
+            scene.remove(p);
+            particles.splice(i, 1);
+        }
+    }
+
+    lastTime = now;
+    renderer.render(scene, camera);
+}
+
+/**
+ * QUIZ SYSTEM
+ */
+let quizTimerInterval;
+
+function startQuiz() {
+    state.isQuizActive = true;
+    state.bodhiCount = 0; // Reset cycle
+    updateHUD();
+
+    const qData = QUIZ_DATA[Math.floor(Math.random() * QUIZ_DATA.length)];
+    
+    // UI Setup
+    document.getElementById('quiz-modal').classList.remove('hidden');
+    document.getElementById('quiz-question').innerText = qData.q;
+    const optContainer = document.getElementById('quiz-options');
+    optContainer.innerHTML = '';
+
+    qData.a.forEach((opt, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'quiz-btn';
+        btn.innerText = ["A", "B", "C", "D"][idx] + ". " + opt;
+        btn.onclick = () => answerQuiz(idx === qData.c, btn, qData.c);
+        optContainer.appendChild(btn);
+    });
+
+    // Timer
+    let time = 15;
+    const timerEl = document.getElementById('quiz-timer');
+    timerEl.innerText = time;
+    
+    clearInterval(quizTimerInterval);
+    quizTimerInterval = setInterval(() => {
+        time--;
+        timerEl.innerText = time;
+        if (time <= 0) {
+            answerQuiz(false, null, qData.c); // Time out = wrong
+        }
+    }, 1000);
+}
+
+function answerQuiz(isCorrect, btnElement, correctIndex) {
+    clearInterval(quizTimerInterval);
+    
+    const btns = document.querySelectorAll('.quiz-btn');
+    // Highlight correct answer
+    btns[correctIndex].classList.add('correct');
+    
+    if (isCorrect) {
+        state.score += 50;
+        audio.playQuizCorrect();
+    } else {
+        if (btnElement) btnElement.classList.add('wrong');
+        state.score -= 20;
+        audio.playQuizWrong();
+    }
+    updateHUD();
+
+    // Close after delay
+    setTimeout(() => {
+        document.getElementById('quiz-modal').classList.add('hidden');
+        state.isQuizActive = false;
+        lastTime = Date.now(); // Reset delta to prevent huge jump
+    }, 1500);
+}
+
+/**
+ * UI & MANAGEMENT
+ */
+function updateHUD() {
+    document.getElementById('score-display').innerText = state.score;
+    document.getElementById('time-display').innerText = state.timeRemaining;
+    document.getElementById('leaf-count').innerText = state.bodhiCount;
+    document.getElementById('leaf-progress').style.width = (state.bodhiCount * 10) + '%';
+}
+
+function startGame() {
+    const nameInput = document.getElementById('player-name-input');
+    if (!nameInput.value.trim()) {
+        alert("Vui lòng nhập tên thiền sinh!");
+        return;
+    }
+    state.playerName = nameInput.value.trim();
+    document.getElementById('name-display').innerText = state.playerName;
+
+    // Reset Game
+    state.score = 0;
+    state.timeRemaining = CONFIG.gameDuration;
+    state.bodhiCount = 0;
+    state.totalBodhi = 0;
+    state.totalWrong = 0;
+    state.combo = 0;
+    
+    // Clear existing leaves
+    leaves.forEach(l => scene.remove(l));
+    leaves = [];
+
+    // UI Toggle
+    document.getElementById('start-screen').classList.add('hidden');
+    document.getElementById('end-screen').classList.add('hidden');
+    document.getElementById('hud').classList.remove('hidden');
+    document.getElementById('leaf-progress-container').classList.remove('hidden');
+    document.getElementById('mobile-hint').classList.remove('hidden');
+
+    state.isPlaying = true;
+    lastTime = Date.now();
+    
+    audio.ctx.resume().then(() => {
+        audio.startAmbient();
+    });
+
+    // Start Loops
+    gameLoop();
+    startTimer();
+}
+
+function startTimer() {
+    const timer = setInterval(() => {
+        if (!state.isPlaying || state.isQuizActive) return;
+        state.timeRemaining--;
+        updateHUD();
+        
+        if (state.timeRemaining <= 0) {
+            clearInterval(timer);
+            endGame();
+        }
+    }, 1000);
+}
+
+function endGame() {
+    state.isPlaying = false;
+    audio.stopAmbient();
+    
+    document.getElementById('hud').classList.add('hidden');
+    document.getElementById('leaf-progress-container').classList.add('hidden');
+    document.getElementById('end-screen').classList.remove('hidden');
+    document.getElementById('mobile-hint').classList.add('hidden');
+    document.getElementById('quiz-modal').classList.add('hidden');
+
+    document.getElementById('final-score').innerText = state.score;
+    document.getElementById('final-correct').innerText = state.totalBodhi;
+    document.getElementById('final-wrong').innerText = state.totalWrong;
+
+    saveScore();
+    submitToGoogleForm();
+}
+
+/**
+ * DATA & PERSISTENCE
+ */
+function saveScore() {
+    const entry = { name: state.playerName, score: state.score, date: new Date().toLocaleTimeString() };
+    let lb = JSON.parse(localStorage.getItem('phapcu_lb') || '[]');
+    lb.push(entry);
+    lb.sort((a,b) => b.score - a.score);
+    lb = lb.slice(0, 5); // Keep top 5
+    localStorage.setItem('phapcu_lb', JSON.stringify(lb));
+    renderLeaderboard();
+}
+
+function renderLeaderboard() {
+    let lb = JSON.parse(localStorage.getItem('phapcu_lb') || '[]');
+    const container = document.getElementById('lb-content');
+    if (lb.length === 0) {
+        container.innerHTML = "Chưa có dữ liệu";
+        return;
+    }
+    let html = '';
+    lb.forEach(item => {
+        html += `<div class="lb-row"><span>${item.name}</span> <span>${item.score} đ</span></div>`;
+    });
+    container.innerHTML = html;
+}
+
+async function submitToGoogleForm() {
+    const statusEl = document.getElementById('submit-status');
+    statusEl.innerText = "Đang gửi kết quả lên hệ thống...";
+    
+    // Construct URL Params
+    const formData = new URLSearchParams();
+    formData.append(CONFIG.googleForm.entryName, state.playerName);
+    formData.append(CONFIG.googleForm.entryScore, state.score);
+
+    try {
+        await fetch(CONFIG.googleForm.action, {
+            method: 'POST',
+            mode: 'no-cors', // Important for Google Forms
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded'
+            },
+            body: formData
+        });
+        statusEl.innerText = "Đã gửi điểm thành công!";
+        statusEl.style.color = "green";
+    } catch (e) {
+        console.error(e);
+        statusEl.innerText = "Gửi thất bại (Kiểm tra mạng). Đã lưu offline.";
+        statusEl.style.color = "red";
+    }
+}
+
+function toggleSound() {
+    state.soundEnabled = !state.soundEnabled;
+    audio.toggle();
+    document.getElementById('btn-sound').innerText = state.soundEnabled ? "🔊 Âm thanh: Bật" : "🔇 Âm thanh: Tắt";
+}
+
+function onWindowResize() {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+}
+
+// Init
+window.onload = function() {
+    initThree();
+    renderLeaderboard();
+};
+
+</script>
+<script type="module" src="/index.tsx"></script>
+</body>
+</html>
